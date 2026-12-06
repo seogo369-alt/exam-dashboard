@@ -180,7 +180,7 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
     <div class="vs-wrap">
       <div class="vs-side"><div class="vv" id="vsT" style="color:var(--muted)">—</div><div class="vl">전국환산 예측<br><span style="font-size:10px">(종합·수능 견줌)</span></div></div>
       <div class="vs-mid">·</div>
-      <div class="vs-side"><div class="vv" id="vsS" style="color:var(--blue)">—</div><div class="vl">리드림 상위권 예상<br><span style="font-size:10px">(잠정 ×2.8)</span></div></div>
+      <div class="vs-side"><div class="vv" id="vsS" style="color:var(--blue)">—</div><div class="vl">리드림 상위권 예상<br><span style="font-size:10px">(실측 ×1.44)</span></div></div>
       <div class="vs-mid">vs</div>
       <div class="vs-side"><div class="vv" id="vsR" style="color:var(--orange)">—</div><div class="vl">리드림 실측<br><span style="font-size:10px">(내 학생 실제)</span></div></div>
       <div class="vs-mid">→</div>
@@ -541,13 +541,13 @@ function processCSV(raw){
 function renderAll(){renderStats();renderCharts();renderAnalysis();renderStudents();renderPrediction();renderRank();}
 function renderStats(){
   const n=students.length;document.getElementById('sCnt').textContent=n+'명';
-  const _pred=R.target1;const _K=2.8;const _sup=(_pred!=null?(_pred*_K).toFixed(1):null);
+  const _pred=R.target1;const _K=1.44;const _sup=(_pred!=null?(_pred*_K).toFixed(1):null);
   const _vt=document.getElementById('vsT');if(_vt)_vt.textContent=(_pred!=null?_pred+'%':'—');
   const _vs=document.getElementById('vsS');if(_vs)_vs.textContent=(_sup!=null?_sup+'%':'—');
-  if(!n){['sAvg','sMax','sMin','s1g','vsR','vsK'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='—';});const vm=document.getElementById('vsMsg');if(vm)vm.textContent='아직 제출 학생이 없습니다. 전국환산 '+(_pred!=null?_pred+'%':'—')+' · 리드림 상위권 예상 ~'+(_sup!=null?_sup+'%':'—')+'(잠정 ×2.8). 실측은 학생 응시 후 표시됩니다.';const vc=document.getElementById('vsCalib');if(vc)vc.textContent='';return;}
+  if(!n){['sAvg','sMax','sMin','s1g','vsR','vsK'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='—';});const vm=document.getElementById('vsMsg');if(vm)vm.textContent='아직 제출 학생이 없습니다. 전국환산 '+(_pred!=null?_pred+'%':'—')+' · 리드림 상위권 예상 ~'+(_sup!=null?_sup+'%':'—')+'(실측 ×1.44). 실측은 학생 응시 후 표시됩니다.';const vc=document.getElementById('vsCalib');if(vc)vc.textContent='';return;}
   const avg=(students.reduce((a,s)=>a+s.total,0)/n).toFixed(1);
   const mx=Math.max(...students.map(s=>s.total)),mn=Math.min(...students.map(s=>s.total));
-  const G1X=['윤동주','이재문','박서현'];const g1b=students.filter(s=>!G1X.includes((s.name||'').trim()));const nG=g1b.length;const c1=g1b.filter(s=>s.grade===1).length,p1=(nG?((c1/nG)*100):0).toFixed(1);
+  const G1X=['윤동주','이재문'];const g1b=students.filter(s=>!G1X.includes((s.name||'').trim()));const nG=g1b.length;const c1=g1b.filter(s=>s.grade===1).length,p1=(nG?((c1/nG)*100):0).toFixed(1);
   document.getElementById('sAvg').textContent=avg+'점';document.getElementById('sMax').textContent=mx+'점';
   document.getElementById('sMin').textContent=mn+'점';document.getElementById('s1g').textContent=p1+'%';
   // 전국환산 예측(종합) — R.target1 = 종합 전국환산 1등급 예측
