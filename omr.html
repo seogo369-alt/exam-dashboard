@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>RE: EXAM — OMR 빠른입력</title>
 <style>
-:root{color-scheme:light;--blue:#1B3A6B;--org:#E8851E;--bd:#dfe3ea;--mut:#6b7280;--ok:#0b6b3a;--bg:#f4f6fa}
+:root{color-scheme:light;--blue:#1B3A6B;--org:#E8851E;--bd:#dfe3ea;--mut:#6b7280;--ok:#0b6b3a;--bad:#C0392B;--bg:#f4f6fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic',sans-serif;background:var(--bg);color:#1f2937}
 header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--bd);padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
@@ -30,12 +30,20 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px sol
 .btn{flex:1;font-size:16px;font-weight:700;padding:13px;border-radius:10px;border:none;cursor:pointer}
 .btn.go{background:var(--blue);color:#fff}.btn.go:disabled{background:#9aa6bb}
 .btn.gh{flex:none;background:#fff;border:1px solid var(--bd);color:#374151;padding:13px 14px}
-.ov{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-.card{background:#fff;border-radius:16px;padding:26px 22px;text-align:center;max-width:340px;width:100%}
-.card h2{margin:6px 0 4px;color:var(--ok)}.card p{color:var(--mut);margin:4px 0 18px;font-size:14px}
-.card .btn{width:100%;margin-top:8px}
 .tip{font-size:11px;color:var(--mut);text-align:center;padding:2px 0 0}
 .warn{font-size:12px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;margin:8px 0;display:none}
+.ov{position:fixed;inset:0;background:rgba(17,24,39,.6);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.card{background:#fff;border-radius:16px;padding:22px 18px;text-align:center;max-width:420px;width:100%;margin:auto}
+.rgrade{font-size:54px;font-weight:800;line-height:1;color:var(--blue)}
+.rscore{font-size:20px;font-weight:700;margin-top:4px}
+.rsub{color:var(--mut);font-size:13px;margin:6px 0 14px}
+.rgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:10px 0 16px}
+.rcell{aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1px solid var(--bd)}
+.rcell .n{font-size:9px;color:#6b7280;font-weight:600}
+.rcell.o{background:#e8f5ee;border-color:#9ad3b4;color:var(--ok)}
+.rcell.x{background:#fdecea;border-color:#f3b4ad;color:var(--bad)}
+.rlegend{font-size:11px;color:var(--mut);margin-bottom:12px}
+.card .btn{width:100%;margin-top:6px}
 </style>
 </head>
 <body>
@@ -53,48 +61,42 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px sol
 <main id="main"></main>
 <footer>
   <button class="btn gh" id="clr" title="답 지우기">↺</button>
-  <button class="btn go" id="submit">제출</button>
+  <button class="btn go" id="submit">제출하고 채점</button>
 </footer>
 
 <div class="ov" id="ov">
   <div class="card">
-    <div style="font-size:42px">✅</div>
-    <h2>제출 완료!</h2>
-    <p id="ovmsg"></p>
+    <div class="rgrade" id="rGrade">—</div>
+    <div class="rscore" id="rScore"></div>
+    <div class="rsub" id="rSub"></div>
+    <div class="rlegend">🟩 맞음 · 🟥 틀림 (번호별)</div>
+    <div class="rgrid" id="rGrid"></div>
     <button class="btn go" id="next">다음 학생 입력</button>
   </div>
 </div>
 
 <script>
-const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdcp2hK4H5I4f6xGuwt75VVDbRfstiIT0ItyT-NL6uL7lgg2Q/formResponse';
-const E_NAME=1340583294, E_NUM=1600876192, E_ROUND=1279677107;
-const QE=[381900831,1516187929,728069930,519408506,955736119,632962778,367924504,716756118,1619737338,1718449391,1309910252,823685525,74702556,1358739777,587896973,879011632,601279523,1268406542,848723325,1017602434,2119487383,488903743,1598793412,1649220571,1182923811,1272884495,2127253246,1900123204,1839359951,1203006266,371053198,1477842365,446117339,720567817,1228044467,1073532256,1428059982,1999094083,582004580,1114401484,1546305804,1716978434,613952441,1410479743,1701772684];
-const OPT=['①','②','③','④','⑤'];
-// 전체 회차(참고) — 구글폼 '시험 회차'에는 이 22개를 넣어두세요
+// ★ 서버 채점 Apps Script (정답은 서버에만)
+const GAS='https://script.google.com/macros/s/AKfycbw34vtdQF3B_U3fQzMl7uXx2b1dFh_tlfJrRn9E1P--TL58EHLR-YU8iTalyoIC7vwB/exec';
+// 전체 회차(참고)
 const ALL_ROUNDS=['리드림 모의고사 1회','리드림 모의고사 2회','리드림 모의고사 3회','리드림 모의고사 4회','리드림 모의고사 5회','리드림 모의고사 6회','리드림 모의고사 7회','리드림 모의고사 8회','리드림 모의고사 9회','리드림 모의고사 10회','리드림 모의고사 11회','리드림 모의고사 12회','리드림 모의고사 13회','리드림 모의고사 14회','리드림 모의고사 15회','리드림 모의고사 16회','리드림 모의고사 17회','리드림 모의고사 18회','리드림 모의고사 19회','리드림 모의고사 20회','2027학년도 수능'];
-// 이번 주 회차 = 링크 뒤 ?r=회차명 (여러 개는 | 로 구분). 예: omr.html?r=D.Archive 1회|D.Archive 2회
-// ?r= 가 없으면 전체 22개를 보여줍니다. → 매주 파일 재배포 없이 '링크(QR)만' 바꾸면 됨.
+// 이번 주 회차 = 링크 뒤 ?r=회차명 (여러 개는 | 로). 없으면 전체.
 let ROUNDS=(function(){const p=new URLSearchParams(location.search).get('r');const a=p?p.split('|').map(s=>s.trim()).filter(s=>ALL_ROUNDS.includes(s)):[];return a.length?a:ALL_ROUNDS.slice();})();
-// 3점 문항(수능 기준 참고 표시용) — 입력엔 영향 없음
+const OPT=['①','②','③','④','⑤'];
 const P3=new Set([12,14,15,21,30,33,34,37,39,42]);
-const ans=new Array(45).fill(0); // 1~5, 0=미답
-let cur=0; // 현재 포인터(0-based)
+const ans=new Array(45).fill(0);
+let cur=0;
 
 const rdSel=document.getElementById('rd');
 ROUNDS.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rdSel.appendChild(o);});
-// 마지막 선택 회차 기억(같은 회차 연속 입력 편의)
-if(ROUNDS.length===1)rdSel.value=ROUNDS[0];  // 이번 주 회차 1개면 자동 선택
+if(ROUNDS.length===1)rdSel.value=ROUNDS[0];
 try{const last=localStorage.getItem('omr_round');if(last&&ROUNDS.includes(last))rdSel.value=last;}catch(e){}
 rdSel.onchange=()=>{try{localStorage.setItem('omr_round',rdSel.value)}catch(e){}};
 
 const main=document.getElementById('main');
-function sectionLabel(i){ // i: 1-based 문항
-  if(i===1)return '듣기 (1~17)';
-  if(i===18)return '독해 (18~45)';
-  return null;
-}
+function sec(i){if(i===1)return '듣기 (1~17)';if(i===18)return '독해 (18~45)';return null;}
 for(let i=0;i<45;i++){
-  const lab=sectionLabel(i+1);
+  const lab=sec(i+1);
   if(lab){const s=document.createElement('div');s.className='sec';s.textContent=lab;main.appendChild(s);}
   const q=document.createElement('div');q.className='q';q.id='q'+i;
   const qn=document.createElement('div');qn.className='qn'+(P3.has(i+1)?' p3':'');qn.textContent=(i+1)+(P3.has(i+1)?'•':'');
@@ -110,8 +112,7 @@ function render(){
   document.getElementById('pf').style.width=(done/45*100)+'%';
   document.getElementById('pcnt').textContent=done+' / 45';
 }
-function pick(i,v){ans[i]=v;cur=Math.min(44,i+1);render();
-  const el=document.getElementById('q'+Math.min(44,i+1));if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
+function pick(i,v){ans[i]=v;cur=Math.min(44,i+1);render();const el=document.getElementById('q'+Math.min(44,i+1));if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
 document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes((e.target.tagName||'')))return;
   if(e.key>='1'&&e.key<='5'){pick(cur,+e.key);e.preventDefault();}
@@ -120,28 +121,49 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Backspace'){ans[cur]=0;render();e.preventDefault();}
 });
 document.getElementById('clr').onclick=()=>{if(confirm('이 학생 답을 모두 지울까요?')){ans.fill(0);cur=0;render();window.scrollTo(0,0);}};
+function warn(m){const w=document.getElementById('warn');if(!m){w.style.display='none';return;}w.textContent=m;w.style.display='block';}
 
-function warn(msg){const w=document.getElementById('warn');if(!msg){w.style.display='none';return;}w.textContent=msg;w.style.display='block';}
+// JSONP 서버 채점 호출
+function grade(params){
+  return new Promise((resolve,reject)=>{
+    const cb='__omr'+Date.now()+Math.floor(Math.random()*1000);
+    const s=document.createElement('script');
+    let done=false;
+    window[cb]=d=>{done=true;resolve(d);try{delete window[cb]}catch(_){}if(s.parentNode)s.remove();};
+    s.onerror=()=>{if(done)return;try{delete window[cb]}catch(_){}if(s.parentNode)s.remove();reject(new Error('네트워크 오류(배포/연결 확인)'));};
+    const q=Object.entries(params).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+    s.src=GAS+'?callback='+cb+'&'+q;
+    document.body.appendChild(s);
+    setTimeout(()=>{if(!done){try{delete window[cb]}catch(_){}if(s.parentNode)s.remove();reject(new Error('시간초과'));}},15000);
+  });
+}
+function showResult(r){
+  document.getElementById('rGrade').textContent=r.grade+'등급';
+  document.getElementById('rScore').textContent=r.total+'점 / 100';
+  const nC=(r.correct||[]).filter(Boolean).length;
+  document.getElementById('rSub').textContent=r.name+' · '+r.round+' · 맞은 문항 '+nC+'/45';
+  const g=document.getElementById('rGrid');g.innerHTML='';
+  (r.correct||[]).forEach((ok,i)=>{const c=document.createElement('div');c.className='rcell '+(ok?'o':'x');c.innerHTML='<span class="n">'+(i+1)+'</span>'+(ok?'O':'X');g.appendChild(c);});
+  document.getElementById('ov').style.display='flex';
+}
 document.getElementById('submit').onclick=async()=>{
   const nm=document.getElementById('nm').value.trim();
   const no=document.getElementById('no').value.trim();
   const rd=rdSel.value;
-  if(!nm){warn('이름을 입력하세요');document.getElementById('nm').focus();return;}
-  if(!no){warn('번호를 입력하세요');document.getElementById('no').focus();return;}
-  if(!rd){warn('시험 회차를 선택하세요');rdSel.focus();return;}
+  if(!nm){warn('이름을 입력하세요');return;}
+  if(!no){warn('번호를 입력하세요');return;}
+  if(!rd){warn('시험 회차를 선택하세요');return;}
   const blank=[];for(let i=0;i<45;i++)if(!ans[i])blank.push(i+1);
-  if(blank.length){ if(!confirm('미답 '+blank.length+'문항('+blank.slice(0,8).join(',')+(blank.length>8?'…':'')+')이 있습니다. 그래도 제출할까요?')) return; }
+  if(blank.length){ if(!confirm('미답 '+blank.length+'문항이 있습니다. 그래도 제출할까요?')) return; }
   warn('');
-  const fd=new URLSearchParams();
-  fd.append('entry.'+E_NAME,nm);fd.append('entry.'+E_NUM,no);fd.append('entry.'+E_ROUND,rd);
-  for(let i=0;i<45;i++)if(ans[i])fd.append('entry.'+QE[i],OPT[ans[i]-1]);
-  const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='전송 중…';
+  const a=ans.map(v=>v||0).join('');
+  const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='채점 중…';
   try{
-    await fetch(FORM,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:fd.toString()});
-    document.getElementById('ovmsg').textContent=nm+' · '+rd+' 제출됨 ('+ans.filter(a=>a>0).length+'문항)';
-    document.getElementById('ov').style.display='flex';
-  }catch(e){ warn('전송 실패: '+e.message+' — 인터넷 연결 확인 후 다시 제출'); }
-  btn.disabled=false;btn.textContent='제출';
+    const r=await grade({name:nm,num:no,round:rd,a:a});
+    if(!r||!r.ok){ warn('채점 오류: '+((r&&r.error)||'알 수 없음')); }
+    else showResult(r);
+  }catch(e){ warn('전송 실패: '+e.message+' — 인터넷 확인 후 다시 제출'); }
+  btn.disabled=false;btn.textContent='제출하고 채점';
 };
 document.getElementById('next').onclick=()=>{
   document.getElementById('ov').style.display='none';
