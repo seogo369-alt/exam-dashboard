@@ -164,6 +164,11 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <div id="p-results" class="panel">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
     <span id="lastUp" style="font-size:12px;color:var(--muted)">—</span>
+      <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff">
+        <option value="2028대비" selected>기수: 2028대비(현재)</option>
+        <option value="2027대비">기수: 2027대비</option>
+        <option value="전체">기수: 전체</option>
+      </select>
     <div style="margin-left:auto;display:flex;gap:8px">
       <button class="btn btn-outline" onclick="loadSheet()">🔄 새로고침</button>
       <button class="btn btn-primary" id="autoBtn" onclick="toggleAuto()">▶ 자동갱신</button>
@@ -509,9 +514,14 @@ function parseCSV(raw){
 }
 function getGrade(score){for(let i=0;i<G_CUT.length;i++)if(score>=G_CUT[i])return i+1;return 9;}  // 절대평가
 function normLabel(s){return String(s||'').replace(/\s/g,'').toLowerCase();}
+// ── 기수(학년도) 분리: 제출일(타임스탬프) 기준 ──
+const COHORTS=[{name:'2027대비',from:'',to:'2026-12-01'},{name:'2028대비',from:'2026-12-01',to:''}];
+let selCohort='2028대비';
+function cohortTs(s){const t=Date.parse(s);if(!isNaN(t))return t;const m=String(s).match(/(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/);return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN;}
+function inCohort(ts){if(selCohort==='전체')return true;const c=COHORTS.find(x=>x.name===selCohort);if(!c)return true;const t=cohortTs(ts);if(isNaN(t))return true;if(c.from&&t<Date.parse(c.from))return false;if(c.to&&t>=Date.parse(c.to))return false;return true;}
 function processCSV(raw){
-  const rows=parseCSV(raw);
-  rawRows=rows;   // 누적 약점 탭에서 전 회차 사용
+  const rows=parseCSV(raw).filter(r=>inCohort(r[0]));   // ★기수(학년도) 필터
+  rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(기수 필터 적용)
   // 회차 필터: 회차열(답 45개 다음 열) 값이 선택 회차라벨을 포함하면 채점 대상
   const anyLabel=rows.some(r=>String(r[3+NUM_Q]||'').trim()!=='');
   const filtered=rows.filter(r=>{
