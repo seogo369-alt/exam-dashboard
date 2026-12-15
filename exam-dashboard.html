@@ -124,6 +124,11 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <header>
   <div class="h-logo"><span class="re">RE:</span> <span class="name">EXAM</span></div>
   <div class="h-user">
+    <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600">
+      <option value="2028대비" selected>기수: 2028대비(현재)</option>
+      <option value="2027대비">기수: 2027대비</option>
+      <option value="전체">기수: 전체</option>
+    </select>
     <span id="hdrRound" class="role-chip">회차 미선택</span>
     <span style="color:#888;font-size:12px">모의고사 채점·분석</span>
   </div>
@@ -164,11 +169,6 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <div id="p-results" class="panel">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
     <span id="lastUp" style="font-size:12px;color:var(--muted)">—</span>
-      <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff">
-        <option value="2028대비" selected>기수: 2028대비(현재)</option>
-        <option value="2027대비">기수: 2027대비</option>
-        <option value="전체">기수: 전체</option>
-      </select>
     <div style="margin-left:auto;display:flex;gap:8px">
       <button class="btn btn-outline" onclick="loadSheet()">🔄 새로고침</button>
       <button class="btn btn-primary" id="autoBtn" onclick="toggleAuto()">▶ 자동갱신</button>
