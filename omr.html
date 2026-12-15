@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RE: EXAM — OMR 빠른입력</title>
+<style>
+:root{color-scheme:light;--blue:#1B3A6B;--org:#E8851E;--bd:#dfe3ea;--mut:#6b7280;--ok:#0b6b3a;--bg:#f4f6fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic',sans-serif;background:var(--bg);color:#1f2937}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--bd);padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.logo{font-weight:800;font-size:16px}.logo .o{color:var(--org)}.logo .b{color:var(--blue)}
+.row1{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.row1 input,.row1 select{font-size:15px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;min-width:0}
+#nm{flex:1 1 90px}#no{flex:1 1 70px}#rd{flex:2 1 150px;font-weight:600;color:var(--blue)}
+.pbar{height:6px;background:#e5e7eb;border-radius:4px;margin-top:8px;overflow:hidden}
+.pfill{height:100%;width:0;background:var(--blue);transition:width .15s}
+.pinfo{font-size:12px;color:var(--mut);margin-top:4px;display:flex;justify-content:space-between}
+main{padding:10px 10px 90px}
+.q{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:6px 8px;margin-bottom:7px}
+.q.cur{border-color:var(--org);box-shadow:0 0 0 2px rgba(232,133,30,.18)}
+.q.done{background:#f8fafc}
+.qn{width:34px;font-weight:700;font-size:13px;color:#374151;text-align:center;flex:none}
+.qn.p3{color:var(--org)}
+.opts{display:flex;gap:6px;flex:1}
+.opt{flex:1;height:40px;border:1.5px solid var(--bd);border-radius:8px;background:#fff;font-size:17px;font-weight:700;color:#9ca3af;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.opt.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.sec{font-size:11px;color:var(--mut);margin:12px 2px 4px;font-weight:700;letter-spacing:.3px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.btn{flex:1;font-size:16px;font-weight:700;padding:13px;border-radius:10px;border:none;cursor:pointer}
+.btn.go{background:var(--blue);color:#fff}.btn.go:disabled{background:#9aa6bb}
+.btn.gh{flex:none;background:#fff;border:1px solid var(--bd);color:#374151;padding:13px 14px}
+.ov{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.card{background:#fff;border-radius:16px;padding:26px 22px;text-align:center;max-width:340px;width:100%}
+.card h2{margin:6px 0 4px;color:var(--ok)}.card p{color:var(--mut);margin:4px 0 18px;font-size:14px}
+.card .btn{width:100%;margin-top:8px}
+.tip{font-size:11px;color:var(--mut);text-align:center;padding:2px 0 0}
+.warn{font-size:12px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px;margin:8px 0;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="o">RE:</span> <span class="b">EXAM</span> · OMR 빠른입력</div>
+  <div class="row1">
+    <input id="nm" placeholder="이름" autocomplete="off">
+    <input id="no" placeholder="번호" inputmode="numeric" autocomplete="off">
+    <select id="rd"><option value="">시험 회차 선택</option></select>
+  </div>
+  <div class="pbar"><div class="pfill" id="pf"></div></div>
+  <div class="pinfo"><span id="pcnt">0 / 45</span><span class="tip">탭 또는 키보드 1~5 · 자동으로 다음 문항</span></div>
+  <div class="warn" id="warn"></div>
+</header>
+<main id="main"></main>
+<footer>
+  <button class="btn gh" id="clr" title="답 지우기">↺</button>
+  <button class="btn go" id="submit">제출</button>
+</footer>
+
+<div class="ov" id="ov">
+  <div class="card">
+    <div style="font-size:42px">✅</div>
+    <h2>제출 완료!</h2>
+    <p id="ovmsg"></p>
+    <button class="btn go" id="next">다음 학생 입력</button>
+  </div>
+</div>
+
+<script>
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdcp2hK4H5I4f6xGuwt75VVDbRfstiIT0ItyT-NL6uL7lgg2Q/formResponse';
+const E_NAME=1340583294, E_NUM=1600876192, E_ROUND=1279677107;
+const QE=[381900831,1516187929,728069930,519408506,955736119,632962778,367924504,716756118,1619737338,1718449391,1309910252,823685525,74702556,1358739777,587896973,879011632,601279523,1268406542,848723325,1017602434,2119487383,488903743,1598793412,1649220571,1182923811,1272884495,2127253246,1900123204,1839359951,1203006266,371053198,1477842365,446117339,720567817,1228044467,1073532256,1428059982,1999094083,582004580,1114401484,1546305804,1716978434,613952441,1410479743,1701772684];
+const OPT=['①','②','③','④','⑤'];
+// 전체 회차(참고) — 구글폼 '시험 회차'에는 이 22개를 넣어두세요
+const ALL_ROUNDS=['D.Archive 1회','D.Archive 2회','D.Archive 3회','D.Archive 4회','D.Archive 5회','D.Archive 6회','D.Archive 7회','D.Archive 8회','D.FINE 1회','D.FINE 2회','D.FINE 3회','D.FINE 4회','D.FINE 파이널 1회','D.FINE 파이널 2회','리드림 2회','리드림 모의고사 16회','리드림 모의고사 17회','리드림 모의고사 18회','리드림 모의고사 19회','리드림 모의고사 20회','리드림 모의고사 21회','2027학년도 수능'];
+// ★★ 이번 주 회차만 여기에 (매주 이 한 줄만 교체) ★★
+const ROUNDS=['2027학년도 수능'];
+// 3점 문항(수능 기준 참고 표시용) — 입력엔 영향 없음
+const P3=new Set([12,14,15,21,30,33,34,37,39,42]);
+const ans=new Array(45).fill(0); // 1~5, 0=미답
+let cur=0; // 현재 포인터(0-based)
+
+const rdSel=document.getElementById('rd');
+ROUNDS.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rdSel.appendChild(o);});
+// 마지막 선택 회차 기억(같은 회차 연속 입력 편의)
+if(ROUNDS.length===1)rdSel.value=ROUNDS[0];  // 이번 주 회차 1개면 자동 선택
+try{const last=localStorage.getItem('omr_round');if(last&&ROUNDS.includes(last))rdSel.value=last;}catch(e){}
+rdSel.onchange=()=>{try{localStorage.setItem('omr_round',rdSel.value)}catch(e){}};
+
+const main=document.getElementById('main');
+function sectionLabel(i){ // i: 1-based 문항
+  if(i===1)return '듣기 (1~17)';
+  if(i===18)return '독해 (18~45)';
+  return null;
+}
+for(let i=0;i<45;i++){
+  const lab=sectionLabel(i+1);
+  if(lab){const s=document.createElement('div');s.className='sec';s.textContent=lab;main.appendChild(s);}
+  const q=document.createElement('div');q.className='q';q.id='q'+i;
+  const qn=document.createElement('div');qn.className='qn'+(P3.has(i+1)?' p3':'');qn.textContent=(i+1)+(P3.has(i+1)?'•':'');
+  const opts=document.createElement('div');opts.className='opts';
+  for(let k=0;k<5;k++){const b=document.createElement('div');b.className='opt';b.textContent=OPT[k];b.onclick=()=>pick(i,k+1);opts.appendChild(b);}
+  q.appendChild(qn);q.appendChild(opts);main.appendChild(q);
+}
+function render(){
+  for(let i=0;i<45;i++){const q=document.getElementById('q'+i);const opts=q.querySelectorAll('.opt');
+    opts.forEach((o,k)=>o.classList.toggle('sel',ans[i]===k+1));
+    q.classList.toggle('done',ans[i]>0);q.classList.toggle('cur',i===cur);}
+  const done=ans.filter(a=>a>0).length;
+  document.getElementById('pf').style.width=(done/45*100)+'%';
+  document.getElementById('pcnt').textContent=done+' / 45';
+}
+function pick(i,v){ans[i]=v;cur=Math.min(44,i+1);render();
+  const el=document.getElementById('q'+Math.min(44,i+1));if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes((e.target.tagName||'')))return;
+  if(e.key>='1'&&e.key<='5'){pick(cur,+e.key);e.preventDefault();}
+  else if(e.key==='ArrowDown'||e.key==='ArrowRight'){cur=Math.min(44,cur+1);render();document.getElementById('q'+cur).scrollIntoView({block:'center'});e.preventDefault();}
+  else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){cur=Math.max(0,cur-1);render();document.getElementById('q'+cur).scrollIntoView({block:'center'});e.preventDefault();}
+  else if(e.key==='Backspace'){ans[cur]=0;render();e.preventDefault();}
+});
+document.getElementById('clr').onclick=()=>{if(confirm('이 학생 답을 모두 지울까요?')){ans.fill(0);cur=0;render();window.scrollTo(0,0);}};
+
+function warn(msg){const w=document.getElementById('warn');if(!msg){w.style.display='none';return;}w.textContent=msg;w.style.display='block';}
+document.getElementById('submit').onclick=async()=>{
+  const nm=document.getElementById('nm').value.trim();
+  const no=document.getElementById('no').value.trim();
+  const rd=rdSel.value;
+  if(!nm){warn('이름을 입력하세요');document.getElementById('nm').focus();return;}
+  if(!no){warn('번호를 입력하세요');document.getElementById('no').focus();return;}
+  if(!rd){warn('시험 회차를 선택하세요');rdSel.focus();return;}
+  const blank=[];for(let i=0;i<45;i++)if(!ans[i])blank.push(i+1);
+  if(blank.length){ if(!confirm('미답 '+blank.length+'문항('+blank.slice(0,8).join(',')+(blank.length>8?'…':'')+')이 있습니다. 그래도 제출할까요?')) return; }
+  warn('');
+  const fd=new URLSearchParams();
+  fd.append('entry.'+E_NAME,nm);fd.append('entry.'+E_NUM,no);fd.append('entry.'+E_ROUND,rd);
+  for(let i=0;i<45;i++)if(ans[i])fd.append('entry.'+QE[i],OPT[ans[i]-1]);
+  const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='전송 중…';
+  try{
+    await fetch(FORM,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:fd.toString()});
+    document.getElementById('ovmsg').textContent=nm+' · '+rd+' 제출됨 ('+ans.filter(a=>a>0).length+'문항)';
+    document.getElementById('ov').style.display='flex';
+  }catch(e){ warn('전송 실패: '+e.message+' — 인터넷 연결 확인 후 다시 제출'); }
+  btn.disabled=false;btn.textContent='제출';
+};
+document.getElementById('next').onclick=()=>{
+  document.getElementById('ov').style.display='none';
+  document.getElementById('nm').value='';document.getElementById('no').value='';
+  ans.fill(0);cur=0;render();window.scrollTo(0,0);document.getElementById('nm').focus();
+};
+render();
+</script>
+</body>
+</html>
