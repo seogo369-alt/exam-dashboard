@@ -12,13 +12,15 @@ header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid 
 .logo{font-weight:800;font-size:16px}.logo .o{color:var(--org)}.logo .b{color:var(--blue)}
 .row1{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .row1 input,.row1 select{font-size:15px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;min-width:0}
-#nm{flex:1 1 90px}#no{flex:1 1 70px}#rd{flex:2 1 150px;font-weight:600;color:var(--blue)}
+#sch{flex:1 1 84px}#grd{flex:0 1 74px}#nm{flex:1 1 78px}#rd{flex:1 1 100%;font-weight:600;color:var(--blue);margin-top:6px}
 .pbar{height:6px;background:#e5e7eb;border-radius:4px;margin-top:8px;overflow:hidden}
 .pfill{height:100%;width:0;background:var(--blue);transition:width .15s}
 .pinfo{font-size:12px;color:var(--mut);margin-top:4px;display:flex;justify-content:space-between}
 main{padding:10px 10px 90px}
 .q{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:6px 8px;margin-bottom:7px}
 .q.cur{border-color:var(--org);box-shadow:0 0 0 2px rgba(232,133,30,.18)}
+.q.blank{border-color:var(--bad);box-shadow:0 0 0 2px rgba(192,57,43,.22);background:#fdecea}
+.q.blank .qn{color:var(--bad)}
 .q.done{background:#f8fafc}
 .qn{width:34px;font-weight:700;font-size:13px;color:#374151;text-align:center;flex:none}
 .qn.p3{color:var(--org)}
@@ -50,8 +52,9 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px sol
 <header>
   <div class="logo"><span class="o">RE:</span> <span class="b">EXAM</span> · OMR 빠른입력</div>
   <div class="row1">
+    <input id="sch" placeholder="학교" autocomplete="off">
+    <select id="grd"><option value="">학년</option><option>고3</option><option>고2</option><option>고1</option><option>중3</option><option>중2</option><option>중1</option></select>
     <input id="nm" placeholder="이름" autocomplete="off">
-    <input id="no" placeholder="번호" inputmode="numeric" autocomplete="off">
     <select id="rd"><option value="">시험 회차 선택</option></select>
   </div>
   <div class="pbar"><div class="pfill" id="pf"></div></div>
@@ -86,6 +89,8 @@ const OPT=['①','②','③','④','⑤'];
 const P3=new Set([12,14,15,21,30,33,34,37,39,42]);
 const ans=new Array(45).fill(0);
 let cur=0;
+let submitArmed=false;
+function clearBlanks(){document.querySelectorAll('.q.blank').forEach(q=>q.classList.remove('blank'));}
 
 const rdSel=document.getElementById('rd');
 ROUNDS.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rdSel.appendChild(o);});
@@ -112,7 +117,7 @@ function render(){
   document.getElementById('pf').style.width=(done/45*100)+'%';
   document.getElementById('pcnt').textContent=done+' / 45';
 }
-function pick(i,v){ans[i]=v;cur=Math.min(44,i+1);render();const el=document.getElementById('q'+Math.min(44,i+1));if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
+function pick(i,v){ans[i]=v;cur=Math.min(44,i+1);submitArmed=false;clearBlanks();warn('');render();const el=document.getElementById('q'+Math.min(44,i+1));if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
 document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes((e.target.tagName||'')))return;
   if(e.key>='1'&&e.key<='5'){pick(cur,+e.key);e.preventDefault();}
@@ -141,20 +146,30 @@ function showResult(r){
   document.getElementById('rGrade').textContent=r.grade+'등급';
   document.getElementById('rScore').textContent=r.total+'점 / 100';
   const nC=(r.correct||[]).filter(Boolean).length;
-  document.getElementById('rSub').textContent=r.name+' · '+r.round+' · 맞은 문항 '+nC+'/45';
+  const who=(document.getElementById('sch').value+' '+document.getElementById('grd').value+' '+r.name).trim();
+  document.getElementById('rSub').textContent=who+' · '+r.round+' · 맞은 문항 '+nC+'/45';
   const g=document.getElementById('rGrid');g.innerHTML='';
   (r.correct||[]).forEach((ok,i)=>{const c=document.createElement('div');c.className='rcell '+(ok?'o':'x');c.innerHTML='<span class="n">'+(i+1)+'</span>'+(ok?'O':'X');g.appendChild(c);});
   document.getElementById('ov').style.display='flex';
 }
 document.getElementById('submit').onclick=async()=>{
+  const sch=document.getElementById('sch').value.trim();
+  const grd=document.getElementById('grd').value;
   const nm=document.getElementById('nm').value.trim();
-  const no=document.getElementById('no').value.trim();
   const rd=rdSel.value;
+  if(!sch){warn('학교를 입력하세요');return;}
+  if(!grd){warn('학년을 선택하세요');return;}
   if(!nm){warn('이름을 입력하세요');return;}
-  if(!no){warn('번호를 입력하세요');return;}
   if(!rd){warn('시험 회차를 선택하세요');return;}
+  const no=sch+' '+grd;  // '번호' 칸에 학교·학년 저장(대시보드 호환)
   const blank=[];for(let i=0;i<45;i++)if(!ans[i])blank.push(i+1);
-  if(blank.length){ if(!confirm('미답 '+blank.length+'문항이 있습니다. 그래도 제출할까요?')) return; }
+  if(blank.length && !submitArmed){
+    clearBlanks();
+    blank.forEach(n=>{const q=document.getElementById('q'+(n-1));if(q)q.classList.add('blank');});
+    warn('⚠ 미답 '+blank.length+'문항: '+blank.join(', ')+'  — 빨간 칸을 채우거나, 제출 버튼을 한 번 더 누르면 그대로 제출됩니다.');
+    const first=document.getElementById('q'+(blank[0]-1));if(first)first.scrollIntoView({block:'center',behavior:'smooth'});
+    submitArmed=true; return;
+  }
   warn('');
   const a=ans.map(v=>v||0).join('');
   const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='채점 중…';
@@ -167,8 +182,8 @@ document.getElementById('submit').onclick=async()=>{
 };
 document.getElementById('next').onclick=()=>{
   document.getElementById('ov').style.display='none';
-  document.getElementById('nm').value='';document.getElementById('no').value='';
-  ans.fill(0);cur=0;render();window.scrollTo(0,0);document.getElementById('nm').focus();
+  document.getElementById('nm').value='';
+  ans.fill(0);cur=0;submitArmed=false;clearBlanks();warn('');render();window.scrollTo(0,0);document.getElementById('nm').focus();
 };
 render();
 </script>
