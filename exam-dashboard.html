@@ -125,8 +125,8 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
   <div class="h-logo"><span class="re">RE:</span> <span class="name">EXAM</span></div>
   <div class="h-user">
     <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600">
-      <option value="2028대비" selected>기수: 2028대비(현재)</option>
-      <option value="2027대비">기수: 2027대비</option>
+      <option value="2028학년도" selected>기수: 2028학년도(현재)</option>
+      <option value="2027학년도">기수: 2027학년도</option>
       <option value="전체">기수: 전체</option>
     </select>
     <span id="hdrRound" class="role-chip">회차 미선택</span>
@@ -210,7 +210,7 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <div id="p-students" class="panel">
   <div class="card"><h3>👥 학생별 채점 결과</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:10px">학생 이름을 클릭하면 <b>틀린 문항만</b> 바로 보입니다.</p>
-    <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>번호</th><th>이름</th><th>점수</th><th>등급</th><th>틀린 문항</th><th>제출시각</th></tr></thead><tbody id="stuBody"><tr><td colspan=6 class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table></div>
+    <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>학교·학년</th><th>이름</th><th>점수</th><th>등급</th><th>틀린 문항</th><th>제출시각</th></tr></thead><tbody id="stuBody"><tr><td colspan=6 class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table></div>
   </div>
   <div id="stuDetail"></div>
 </div>
@@ -515,8 +515,8 @@ function parseCSV(raw){
 function getGrade(score){for(let i=0;i<G_CUT.length;i++)if(score>=G_CUT[i])return i+1;return 9;}  // 절대평가
 function normLabel(s){return String(s||'').replace(/\s/g,'').toLowerCase();}
 // ── 기수(학년도) 분리: 제출일(타임스탬프) 기준 ──
-const COHORTS=[{name:'2027대비',from:'',to:'2026-12-01'},{name:'2028대비',from:'2026-12-01',to:''}];
-let selCohort='2028대비';
+const COHORTS=[{name:'2027학년도',from:'',to:'2026-12-01'},{name:'2028학년도',from:'2026-12-01',to:''}];
+let selCohort='2028학년도';
 function cohortTs(s){const t=Date.parse(s);if(!isNaN(t))return t;const m=String(s).match(/(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/);return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN;}
 function inCohort(ts){if(selCohort==='전체')return true;const c=COHORTS.find(x=>x.name===selCohort);if(!c)return true;const t=cohortTs(ts);if(isNaN(t))return true;if(c.from&&t<Date.parse(c.from))return false;if(c.to&&t>=Date.parse(c.to))return false;return true;}
 function processCSV(raw){
@@ -642,7 +642,7 @@ function showStuDetail(idx){
   const st=STU_SORTED[idx];if(!st)return;
   const w=wrongList(st);
   const box=document.getElementById('stuDetail');
-  if(!w.length){box.innerHTML=`<div class="card"><h3>🎯 ${st.name} — 만점입니다</h3></div>`;box.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
+  if(!w.length){box.innerHTML=`<div class="card"><h3>🎯 ${st.num?st.num+' ':''}${st.name} — 만점입니다</h3></div>`;box.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
   // 유형별 집계
   const byType={};w.forEach(i=>{const t=normType(R.types[i]);(byType[t]=byType[t]||[]).push(i+1);});
   const lost=w.reduce((a,i)=>a+R.pts[i],0);
@@ -660,7 +660,7 @@ function showStuDetail(idx){
       ${predMine!==null?`<div style="font-size:11px;color:var(--muted)">이 선지의 예측 선택률 ${predMine}% ${predMine>=20?'— 예상된 함정입니다':''}</div>`:''}
     </div>`;}).join('');
   box.innerHTML=`<div class="card">
-    <h3>❌ ${st.name} — 틀린 문항 ${w.length}개 (−${lost}점)</h3>
+    <h3>❌ ${st.num?st.num+' ':''}${st.name} — 틀린 문항 ${w.length}개 (−${lost}점)</h3>
     <div class="row" style="gap:6px;margin-bottom:12px">${Object.entries(byType).sort((a,b)=>b[1].length-a[1].length).map(([t,ns])=>`<span class="chip chip-red">${t} ${ns.length}개 <span style="opacity:.7">(${ns.join(',')})</span></span>`).join('')}</div>
     ${cards}
     <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="gotoPredFor('${st.name.replace(/'/g,"\\'")}')">🎲 이 학생 오답을 선지 예측에서 보기</button>
