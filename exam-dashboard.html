@@ -243,9 +243,9 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
     <h2 id="rankTitle">모의고사 성적 순위</h2>
     <div id="rankInfo" class="rank-sub"></div>
   </div>
-  <table class="rank-tbl"><thead><tr><th>순위</th><th>이름</th><th>번호</th><th>점수</th><th>등급</th></tr></thead>
+  <table class="rank-tbl"><thead><tr><th>순위</th><th>이름</th><th>학교·학년</th><th>점수</th><th>등급</th></tr></thead>
   <tbody id="rankBody"><tr><td colspan="5" class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table>
-  <p class="no-print" style="font-size:11px;color:var(--muted);margin-top:10px">※ 인쇄 시 상단 탭·버튼은 자동으로 빠지고 순위표만 출력됩니다. 화면에서는 <b>실명·전체 수험번호</b>가 보이지만, <b>인쇄물에서만</b> 이름 가운데가 <b>*</b>로(예: 장*봉), 수험번호 뒤 두 자리가 <b>XX</b>로 가려집니다. 회차명은 <b>리드림 모의고사 N회</b>로 표시됩니다.</p>
+  <p class="no-print" style="font-size:11px;color:var(--muted);margin-top:10px">※ 인쇄 시 상단 탭·버튼은 자동으로 빠지고 순위표만 출력됩니다. 화면에서는 <b>실명</b>이 보이지만, <b>인쇄물에서만</b> 이름 가운데가 <b>*</b>로(예: 장*봉) 가려집니다. 학교·학년은 그대로 표시됩니다. 회차명은 <b>리드림 모의고사 N회</b>로 표시됩니다.</p>
 </div>
 
 <div id="p-compare" class="panel">
@@ -291,6 +291,9 @@ const CIRC=['','①','②','③','④','⑤'];
 let R=null;                 // 선택된 회차(잠금해제 후 설정)
 let students=[];
 let rawRows=[];             // 시트 전체 행(누적 약점용)
+let NUM_BY_NAME={};         // 이름 → 학교·학년(번호칸). 전 탭에서 학생 옆에 표시
+function sg(nm){const v=NUM_BY_NAME[(nm||'').trim()];return v?v+' ':'';}        // "학교·학년 " 접두
+function sgp(nm){const v=NUM_BY_NAME[(nm||'').trim()];return v?' ('+v+')':'';}  // " (학교·학년)" 접미
 let wkMode='all';           // 약점 범위: 'all'전체 / 'brand'현재 시리즈 / 'round'현재 회차
 let wkSelected=new Set();   // 약점 다중 선택 학생
 let predSelTypes=new Set();  // 선지예측: 선택 독해 유형(비어있으면 전체)
@@ -452,11 +455,11 @@ function renderTrend(){
   if(!rIdx.length||!names.length){if(empty){empty.style.display='';empty.textContent='채점 가능한 응답이 아직 없습니다. 새로고침하거나 회차 응답을 확인하세요.';}if(trendChart){trendChart.destroy();trendChart=null;}document.getElementById('trendTbl').innerHTML='';return;}
   if(empty)empty.style.display='none';
   const pal=['#1B3A6B','#E8851E','#0b6b3a','#C0392B','#7c3aed','#0891b2','#be185d','#65a30d','#b45309','#4338ca','#0d9488','#9333ea','#db2777','#ca8a04'];
-  const datasets=names.map((nm,idx)=>{const data=rIdx.map(i=>{const s=byStu[nm][i];return s?(trendMode==='grade'?s.grade:s.total):null;});const c=pal[idx%pal.length];return {label:nm,data,borderColor:c,backgroundColor:c,tension:.2,spanGaps:true,pointRadius:4,pointHoverRadius:6,borderWidth:2};});
+  const datasets=names.map((nm,idx)=>{const data=rIdx.map(i=>{const s=byStu[nm][i];return s?(trendMode==='grade'?s.grade:s.total):null;});const c=pal[idx%pal.length];return {label:sg(nm)+nm,data,borderColor:c,backgroundColor:c,tension:.2,spanGaps:true,pointRadius:4,pointHoverRadius:6,borderWidth:2};});
   if(trendChart)trendChart.destroy();
   trendChart=new Chart(canvas,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},scales:{y:trendMode==='grade'?{reverse:true,min:1,max:9,ticks:{stepSize:1,callback:v=>v+'등급'}}:{min:0,max:100,ticks:{callback:v=>v+'점'}}},plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'-':(trendMode==='grade'?c.parsed.y+'등급':c.parsed.y+'점'))}}}}});
   let h='<thead><tr><th style="text-align:left">학생</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'<th>추이(직전 대비)</th></tr></thead><tbody>';
-  names.forEach(nm=>{const vals=rIdx.map(i=>byStu[nm][i]||null);const took=vals.filter(v=>v);let tr='—';if(took.length>=2){const d=took[took.length-1].total-took[took.length-2].total;tr=d>0?('<span style="color:#0b6b3a;font-weight:700">▲ +'+d+'</span>'):(d<0?('<span style="color:#C0392B;font-weight:700">▼ '+d+'</span>'):'—');}h+='<tr><td style="text-align:left;font-weight:600">'+nm+'</td>'+vals.map(v=>'<td>'+(v?(v.total+'점 · '+v.grade+'등급'):'-')+'</td>').join('')+'<td>'+tr+'</td></tr>';});
+  names.forEach(nm=>{const vals=rIdx.map(i=>byStu[nm][i]||null);const took=vals.filter(v=>v);let tr='—';if(took.length>=2){const d=took[took.length-1].total-took[took.length-2].total;tr=d>0?('<span style="color:#0b6b3a;font-weight:700">▲ +'+d+'</span>'):(d<0?('<span style="color:#C0392B;font-weight:700">▼ '+d+'</span>'):'—');}h+='<tr><td style="text-align:left;font-weight:600">'+sg(nm)+nm+'</td>'+vals.map(v=>'<td>'+(v?(v.total+'점 · '+v.grade+'등급'):'-')+'</td>').join('')+'<td>'+tr+'</td></tr>';});
   h+='</tbody>';document.getElementById('trendTbl').innerHTML=h;
 }
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity='1';setTimeout(()=>t.style.opacity='0',1800);}
@@ -522,6 +525,7 @@ function inCohort(ts){if(selCohort==='전체')return true;const c=COHORTS.find(x
 function processCSV(raw){
   const rows=parseCSV(raw).filter(r=>inCohort(r[0]));   // ★기수(학년도) 필터
   rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(기수 필터 적용)
+  NUM_BY_NAME={}; rows.forEach(r=>{const nm=(r[1]||'').trim(),nu=(r[2]||'').trim();if(nm&&nu)NUM_BY_NAME[nm]=nu;});  // 이름→학교·학년(최신값)
   // 회차 필터: 회차열(답 45개 다음 열) 값이 선택 회차라벨을 포함하면 채점 대상
   const anyLabel=rows.some(r=>String(r[3+NUM_Q]||'').trim()!=='');
   const filtered=rows.filter(r=>{
@@ -731,7 +735,7 @@ function renderRank(){
   sorted.forEach(s=>{shown++;if(s.total!==prev){rank=shown;prev=s.total;}
     const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank+'위';
     const nmCell=`<span class="nm-real">${s.name}</span><span class="nm-mask">${maskName(s.name)}</span>`;  // 화면=실명 / 인쇄=마스킹
-    const numCell=`<span class="nm-real">${s.num||''}</span><span class="nm-mask">${maskNum(s.num)}</span>`;  // 화면=전체번호 / 인쇄=뒤2자리 XX
+    const numCell=`${s.num||''}`;  // 학교·학년 (마스킹 없이 화면·인쇄 동일)
     rows+=`<tr class="${rank<=3?'top':''}"><td class="rk">${medal}</td><td class="nm">${nmCell}</td><td>${numCell}</td><td class="sc">${s.total}</td><td><span class="grade-badge g${s.grade||9}">${s.grade||'?'}등급</span></td></tr>`;});
   tb.innerHTML=rows;
 }
@@ -757,6 +761,7 @@ function renderWeakness(){
     return `<div class="stat-card" style="cursor:pointer;text-align:left;position:relative;${on?'outline:2px solid var(--primary);outline-offset:-2px;border-radius:10px':''}" onclick="showWeakDetail('${esc}')">
       <label style="position:absolute;top:6px;right:6px;margin:0" onclick="event.stopPropagation()"><input type="checkbox" ${on?'checked':''} onclick="event.stopPropagation();toggleWkSel('${esc}')" style="width:16px;height:16px;cursor:pointer"></label>
       <div style="font-weight:800;font-size:15px;padding-right:20px">${name}</div>
+      ${NUM_BY_NAME[name.trim()]?`<div class="sl" style="color:var(--blue)">${NUM_BY_NAME[name.trim()]}</div>`:''}
       <div class="sl" style="margin-top:4px">응시 ${rec.subs.length}회 · 평균 ${avg}점</div>
       <div style="margin-top:6px"><span class="chip chip-red">최약 ${wtxt}</span></div></div>`;
   }).join('');
@@ -766,7 +771,7 @@ function showWeakDetail(name){
   const rec=CUMU[name];if(!rec)return;
   document.getElementById('wk-list-view').style.display='none';document.getElementById('wk-detail-view').style.display='block';
   var _g=document.getElementById('wk-group-view');if(_g)_g.style.display='none';
-  document.getElementById('wdName').textContent='📌 '+name;
+  document.getElementById('wdName').textContent='📌 '+sg(name)+name;
   const avg=(rec.scores.reduce((a,b)=>a+b,0)/rec.scores.length).toFixed(0);
   let totW=0,totN=0;Object.values(rec.types).forEach(t=>{totW+=(t.n-t.c);totN+=t.n;});
   const cumR=totN?Math.round(totW/totN*100):0;
@@ -802,7 +807,7 @@ function showWeakGroup(){
   const barCol=p=>p>50?'#dc2626':p>30?'#f59e0b':'#10b981';
   const arr=Object.entries(types).map(([ty,t])=>({ty,w:t.n-t.c,n:t.n,r:t.n?(t.n-t.c)/t.n:0})).sort((a,b)=>b.r-a.r);
   document.getElementById('wgTypeList').innerHTML=arr.map(x=>{const p=Math.round(x.r*100);return `<div class="q-item${p>50?' hard':''}"><div class="q-num" style="width:120px">${x.ty}</div><div class="bar-wrap"><div class="bar-inner" style="width:${Math.max(p,6)}%;background:${barCol(p)}">${p}%</div></div><span class="chip chip-gray">오답 ${x.w}/${x.n}</span></div>`;}).join('');
-  document.getElementById('wgMembers').innerHTML=sel.map(n=>`<span class="chip chip-gray" style="cursor:pointer" onclick="showWeakDetail('${n.replace(/'/g,"\\'")}')">${n}</span>`).join('');
+  document.getElementById('wgMembers').innerHTML=sel.map(n=>`<span class="chip chip-gray" style="cursor:pointer" onclick="showWeakDetail('${n.replace(/'/g,"\\'")}')">${sg(n)}${n}</span>`).join('');
 }
 function matchScore(pred,act){let s=0;for(let j=0;j<5;j++)s+=Math.max(0,1-Math.abs(pred[j]-act[j])/100);return s/5*100;}
 function togglePredType(t){if(predSelTypes.has(t))predSelTypes.delete(t);else predSelTypes.add(t);renderPrediction();}
@@ -812,7 +817,7 @@ function renderPrediction(){
   const sel=document.getElementById('predStu');
   if(sel){const cur=sel.value;
     sel.innerHTML='<option value="">전체(반 평균)</option>'+[...students].sort((a,b)=>b.total-a.total)
-      .map(s=>`<option value="${s.name}">${s.name} (${s.total}점, 오답 ${wrongList(s).length}개)</option>`).join('');
+      .map(s=>`<option value="${s.name}">${sg(s.name)}${s.name} (${s.total}점, 오답 ${wrongList(s).length}개)</option>`).join('');
     if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
   const pick=sel?sel.value:'';
   const only=document.getElementById('wrongOnly');
@@ -861,7 +866,7 @@ function renderPrediction(){
     const cr=n?students.filter(s=>s.correct[i]).length/n*100:0;
     const myC=(pick&&n)?target[0].choices[i]:0;
     const myWrong=(pick&&n)?!target[0].correct[i]:false;
-    let wstu='';{const wb={};students.forEach(s=>{if(s.correct[i])return;const c=(s.choices[i]>=1&&s.choices[i]<=5)?s.choices[i]:0;(wb[c]=wb[c]||[]).push(s.name);});const nW=Object.values(wb).reduce((a,b)=>a+b.length,0);if(nW){let ln='';for(let c=1;c<=5;c++){if(wb[c])ln+=`<div class="ws-row"><span class="ws-ch">${CIRC[c]}</span> <span class="ws-n">${wb[c].length}명</span> ${wb[c].join(', ')}</div>`;}if(wb[0])ln+=`<div class="ws-row"><span class="ws-ch">무응답</span> <span class="ws-n">${wb[0].length}명</span> ${wb[0].join(', ')}</div>`;wstu=`<details class="wrong-stu"><summary>❌ 틀린 학생 ${nW}명 — 누가·어떤 선지로</summary><div class="ws-body">${ln}</div></details>`;}}
+    let wstu='';{const wb={};students.forEach(s=>{if(s.correct[i])return;const c=(s.choices[i]>=1&&s.choices[i]<=5)?s.choices[i]:0;(wb[c]=wb[c]||[]).push(sg(s.name)+s.name);});const nW=Object.values(wb).reduce((a,b)=>a+b.length,0);if(nW){let ln='';for(let c=1;c<=5;c++){if(wb[c])ln+=`<div class="ws-row"><span class="ws-ch">${CIRC[c]}</span> <span class="ws-n">${wb[c].length}명</span> ${wb[c].join(', ')}</div>`;}if(wb[0])ln+=`<div class="ws-row"><span class="ws-ch">무응답</span> <span class="ws-n">${wb[0].length}명</span> ${wb[0].join(', ')}</div>`;wstu=`<details class="wrong-stu"><summary>❌ 틀린 학생 ${nW}명 — 누가·어떤 선지로</summary><div class="ws-body">${ln}</div></details>`;}}
     html+=`<div class="pred-card"${myWrong?' style="border:1px solid var(--danger)"':''}><div class="pc-head"><span class="pc-num">${i+1}번</span><span class="pc-ans">${CIRC[R.ans[i]]}</span><span class="pc-pts">${R.pts[i]}점</span>${myWrong?`<span class="chip chip-red" style="margin-left:4px">내 답 ${CIRC[myC]||'무응답'}</span>`:''}${badge}</div>${n?`<div style="font-size:10px;color:var(--muted);margin-bottom:4px">정답률 ${cr.toFixed(0)}%</div>`:''}${_cmp}${rows}${wstu}${R.tags[i]?`<div style="font-size:10px;color:var(--muted);margin-top:6px">🏷 ${R.tags[i]}</div>`:''}</div>`;
   }
   document.getElementById('predGrid').innerHTML=html;
