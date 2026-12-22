@@ -189,7 +189,7 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
     <div class="vs-wrap">
       <div class="vs-side"><div class="vv" id="vsT" style="color:var(--muted)">—</div><div class="vl">전국 1등급<br><span style="font-size:10px">(수능=실측 9.76%)</span></div></div>
       <div class="vs-mid">·</div>
-      <div class="vs-side"><div class="vv" id="vsS" style="color:var(--blue)">—</div><div class="vl">리드림 환산 예상<br><span style="font-size:10px">(전국×0.65 앵커)</span></div></div>
+      <div class="vs-side"><div class="vv" id="vsS" style="color:var(--blue)">—</div><div class="vl">리드림 환산 예상<br><span style="font-size:10px">(수능 실측 앵커)</span></div></div>
       <div class="vs-mid">vs</div>
       <div class="vs-side"><div class="vv" id="vsR" style="color:var(--orange)">—</div><div class="vl">리드림 실측<br><span style="font-size:10px">(내 학생 실제)</span></div></div>
       <div class="vs-mid">→</div>
@@ -569,7 +569,9 @@ function populateSBGOptions(allRows){
 }
 function applyFilters(){if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}}
 function processCSV(raw){
-  const allCohort=parseCSV(raw).filter(r=>inCohort(r[0]));   // ★기수(학년도) 필터
+  const allRows=parseCSV(raw);
+  computeSunungAnchor(allRows);                              // 수능 실측으로 앵커(R_LN) 자동 갱신(필터 무관)
+  const allCohort=allRows.filter(r=>inCohort(r[0]));         // ★기수(학년도) 필터
   populateSBGOptions(allCohort);                             // 지점/학교/학년 드롭다운 채움(기수 기준)
   const rows=allCohort.filter(r=>rowPassesSBG(r));           // ★지점·학교·학년 필터
   rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(모든 필터 적용)
@@ -604,9 +606,19 @@ function processCSV(raw){
   renderAll();
 }
 function renderAll(){renderStats();renderCharts();renderAnalysis();renderStudents();renderPrediction();renderRank();}
-// ── 실측 수능 앵커: 2027 수능 전국 9.76% ↔ 리드림 6.3% (리드림/전국 ≈ 0.65) ──
-const ANCHOR_NAT=9.76, ANCHOR_LD=6.3, R_LN=+(ANCHOR_LD/ANCHOR_NAT).toFixed(4);  // 리드림÷전국
+// ── 실측 수능 앵커: 전국(공식) ↔ 리드림(실측 자동계산) ──
+const ANCHOR_NAT=9.76;              // 2027 수능 영어 1등급 전국 공식 비율(평가원)
+let ANCHOR_LD=6.3, R_LN=+(ANCHOR_LD/ANCHOR_NAT).toFixed(4);  // 리드림÷전국 (아래에서 수능 실측으로 자동 갱신)
 function nationalTarget(){ return (R&&R.name&&String(R.name).indexOf('수능')>=0)?ANCHOR_NAT:R.target1; }  // 수능 회차는 실제 전국값(예측 아님)
+function computeSunungAnchor(allRows){  // 수능 회차 리드림 1등급 비율을 실시간 계산 → 앵커(R_LN) 갱신
+  if(typeof ROUNDS==='undefined'||!ROUNDS)return;
+  const sr=ROUNDS.find(r=>String(r.name).indexOf('수능')>=0); if(!sr)return;
+  const G1X=['윤동주','이재문']; let nG=0,c1=0;
+  allRows.forEach(row=>{ if(!roundMatches(row[3+NUM_Q],sr))return; const nm=(row[1]||'').trim(); if(G1X.includes(nm))return;
+    let tot=0; for(let i=0;i<NUM_Q;i++){const c=circledToInt(row[3+i]); if(sr.ans[i]>0&&c===sr.ans[i])tot+=sr.pts[i];}
+    nG++; if(tot>=90)c1++; });
+  if(nG>0){ ANCHOR_LD=+(c1/nG*100).toFixed(1); R_LN=+((ANCHOR_LD/ANCHOR_NAT)||0).toFixed(4); if(!R_LN)R_LN=0.65; }
+}
 function renderStats(){
   const n=students.length;document.getElementById('sCnt').textContent=n+'명';
   const _pred=nationalTarget();const _K=R_LN;const _sup=(_pred!=null?(_pred*_K).toFixed(1):null);
