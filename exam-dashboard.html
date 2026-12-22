@@ -547,13 +547,21 @@ function rowPassesSBG(r){const num=numResolved(r);
   return true;}
 function fillSel(id,cur,opts,prefix){const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="전체">'+prefix+': 전체</option>'+opts.map(o=>`<option value="${o}">${o}</option>`).join('');el.value=opts.indexOf(cur)>=0?cur:'전체';}
 function populateSBGOptions(allRows){
-  const br=new Set(),sc=new Set(),gr=new Set();
-  allRows.forEach(r=>{br.add(branchOf(r));const n=numResolved(r);const s=schoolOf(n);if(s&&/[가-힣]/.test(s))sc.add(s);const g=gradeOf(n);if(g)gr.add(g);});
   const go=['고3','고2','고1','중3','중2','중1'];
-  fillSel('branchSel',selBranch,[...br].sort(),'지점');
-  fillSel('schoolSel',selSchool,[...sc].sort(),'학교');
-  fillSel('gradeSel',selGrade,[...gr].sort((a,b)=>go.indexOf(a)-go.indexOf(b)),'학년');
-  selBranch=document.getElementById('branchSel').value;selSchool=document.getElementById('schoolSel').value;selGrade=document.getElementById('gradeSel').value;
+  // 지점: 전체 코호트 기준
+  const brSet=new Set(); allRows.forEach(r=>brSet.add(branchOf(r)));
+  fillSel('branchSel',selBranch,[...brSet].sort(),'지점');
+  selBranch=document.getElementById('branchSel').value;
+  // 학교: 선택 지점 소속 학교만
+  const afterBr=allRows.filter(r=>selBranch==='전체'||branchOf(r)===selBranch);
+  const scSet=new Set(); afterBr.forEach(r=>{const s=schoolOf(numResolved(r));if(s&&/[가-힣]/.test(s))scSet.add(s);});
+  fillSel('schoolSel',selSchool,[...scSet].sort(),'학교');
+  selSchool=document.getElementById('schoolSel').value;
+  // 학년: 선택 지점+학교 기준
+  const afterSc=afterBr.filter(r=>selSchool==='전체'||schoolOf(numResolved(r))===selSchool);
+  const grSet=new Set(); afterSc.forEach(r=>{const g=gradeOf(numResolved(r));if(g)grSet.add(g);});
+  fillSel('gradeSel',selGrade,[...grSet].sort((a,b)=>go.indexOf(a)-go.indexOf(b)),'학년');
+  selGrade=document.getElementById('gradeSel').value;
 }
 function applyFilters(){if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}}
 function processCSV(raw){
