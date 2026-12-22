@@ -160,14 +160,14 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
     <div class="keygrid" id="keyGrid"></div>
   </div>
   <div class="card">
-    <h3>② 학생 답안 제출 (매주 같은 QR·폼 재사용)</h3>
+    <h3>② 학생 답안 제출 (매주 같은 QR 재사용 · OMR 빠른입력)</h3>
     <div style="text-align:center;padding:6px 0">
       <img id="qrImg" alt="QR" style="border-radius:8px;width:150px;height:150px">
       <div style="word-break:break-all;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11px;font-family:monospace;margin-top:8px" id="fUrl"></div>
-      <p style="font-size:12px;color:var(--muted);margin-top:8px">학생은 매주 이 QR로 접속 → 답 입력 + <b>폼에서 '시험 회차' 선택</b> → 제출</p>
+      <p style="font-size:12px;color:var(--muted);margin-top:8px">학생은 이 QR로 접속 → <b>지점·학교·학년·이름 입력 + 회차 선택</b> → 답 입력 → 제출(즉시 채점)</p>
     </div>
   </div>
-  <div class="alert alert-info">💡 <b>폼 '시험 회차' 옵션을 브랜드별로 두면 완벽합니다</b> — "D.Archive 1회"·"D.FINE 1회"처럼. 그러면 같은 주에 두 시험을 봐도 안 섞입니다. (옛 "1회" 응답도 그대로 호환됩니다.)</div>
+  <div class="alert alert-info">💡 인쇄해 붙여둔 OMR QR과 <b>동일한 주소</b>입니다. 회차가 추가돼도 QR은 안 바꿔도 됩니다(페이지에서 회차 선택).</div>
 </div>
 
 <div id="p-results" class="panel">
@@ -287,7 +287,7 @@ const ROUNDS_ENC={salt:"e3sKPIe44w0YwkrUBmJetg==",iv:"s2r0boOIglon032O",data:"+6
 let ROUNDS=null;
 const SHEET_ID='1jLBY4aD5EFqNK0F3YQ6nbCI8_eIEz_XK7iiHfj8FNs0';
 const PUB_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRLnwuV1ic8gse-nZa0CJ_VO4Pv4Na83i89rAinYv2Lyrf3wps0nRtsoZm3OLL3dkudYaNWcqpHZ3sC/pub?gid=1107721537&single=true&output=csv';   // 웹에 게시(CSV) — 어느 출처에서든 읽힘(로컬 파일 포함)
-const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLSdcp2hK4H5I4f6xGuwt75VVDbRfstiIT0ItyT-NL6uL7lgg2Q/viewform';
+const FORM_URL='https://seogo369-alt.github.io/exam-dashboard/omr.html';  // OMR 빠른입력(인쇄된 QR과 동일)
 const NUM_Q=45;
 const G_CUT=[90,80,70,60,50,40,30,20];   // 수능 영어 절대평가 등급컷(점수). 1등급 90↑ … 9등급 20미만
 const GRADE_COLORS=['#1B3A6B','#2E5B9A','#4A7EBB','#1B7A5A','#6B8E23','#C9A227','#E8851E','#C0392B','#8B1E1E'];
