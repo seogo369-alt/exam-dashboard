@@ -125,11 +125,14 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <header>
   <div class="h-logo"><span class="re">RE:</span> <span class="name">EXAM</span></div>
   <div class="h-user">
-    <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600">
+    <select id="cohortSel" title="기수(학년도) 선택" onchange="selCohort=this.value;applyFilters()" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600">
       <option value="2028학년도" selected>기수: 2028학년도(현재)</option>
       <option value="2027학년도">기수: 2027학년도</option>
       <option value="전체">기수: 전체</option>
     </select>
+    <select id="branchSel" title="지점 선택" onchange="selBranch=this.value;applyFilters()" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600"><option value="전체">지점: 전체</option></select>
+    <select id="schoolSel" title="학교 선택" onchange="selSchool=this.value;applyFilters()" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600"><option value="전체">학교: 전체</option></select>
+    <select id="gradeSel" title="학년 선택" onchange="selGrade=this.value;applyFilters()" style="font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#1B3A6B;font-weight:600"><option value="전체">학년: 전체</option></select>
     <span id="hdrRound" class="role-chip">회차 미선택</span>
     <span style="color:#888;font-size:12px">모의고사 채점·분석</span>
   </div>
@@ -211,7 +214,7 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
 <div id="p-students" class="panel">
   <div class="card"><h3>👥 학생별 채점 결과</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:10px">학생 이름을 클릭하면 <b>틀린 문항만</b> 바로 보입니다.</p>
-    <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>학교·학년</th><th>이름</th><th>점수</th><th>등급</th><th>틀린 문항</th><th>제출시각</th></tr></thead><tbody id="stuBody"><tr><td colspan=6 class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table></div>
+    <div style="overflow-x:auto"><table class="stbl"><thead><tr><th>지점</th><th>학교·학년</th><th>이름</th><th>점수</th><th>등급</th><th>틀린 문항</th><th>제출시각</th></tr></thead><tbody id="stuBody"><tr><td colspan=7 class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table></div>
   </div>
   <div id="stuDetail"></div>
 </div>
@@ -244,8 +247,8 @@ header .h-user{font-size:13px;color:#555;display:flex;align-items:center;gap:12p
     <h2 id="rankTitle">모의고사 성적 순위</h2>
     <div id="rankInfo" class="rank-sub"></div>
   </div>
-  <table class="rank-tbl"><thead><tr><th>순위</th><th>이름</th><th>학교·학년</th><th>점수</th><th>등급</th></tr></thead>
-  <tbody id="rankBody"><tr><td colspan="5" class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table>
+  <table class="rank-tbl"><thead><tr><th>순위</th><th>이름</th><th>지점</th><th>학교·학년</th><th>점수</th><th>등급</th></tr></thead>
+  <tbody id="rankBody"><tr><td colspan="6" class="empty-msg">회차를 선택하고 새로고침하세요.</td></tr></tbody></table>
   <p class="no-print" style="font-size:11px;color:var(--muted);margin-top:10px">※ 인쇄 시 상단 탭·버튼은 자동으로 빠지고 순위표만 출력됩니다. 화면에서는 <b>실명</b>이 보이지만, <b>인쇄물에서만</b> 이름 가운데가 <b>*</b>로(예: 장*봉) 가려집니다. 학교·학년은 그대로 표시됩니다. 회차명은 <b>리드림 모의고사 N회</b>로 표시됩니다.</p>
 </div>
 
@@ -530,9 +533,34 @@ const COHORTS=[{name:'2027학년도',from:'',to:'2026-12-01'},{name:'2028학년�
 let selCohort='2028학년도';
 function cohortTs(s){const t=Date.parse(s);if(!isNaN(t))return t;const m=String(s).match(/(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/);return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN;}
 function inCohort(ts){if(selCohort==='전체')return true;const c=COHORTS.find(x=>x.name===selCohort);if(!c)return true;const t=cohortTs(ts);if(isNaN(t))return true;if(c.from&&t<Date.parse(c.from))return false;if(c.to&&t>=Date.parse(c.to))return false;return true;}
+// ── 지점·학교·학년 필터 (전체 포함, 전 탭 적용) ──
+let selBranch='전체', selSchool='전체', selGrade='전체';
+const BRANCH_RULE={'금천점':['금천','주성','일신여','청석']};  // 학교명으로 자동 분류(지점 미기입 시); 나머지=개신점
+function numResolved(r){const nm=(r[1]||'').trim();return (SG_OVERLAY[nm]||r[2]||'').toString();}  // gviz가 지운 학교·학년은 게시CSV로 복원
+function schoolOf(numStr){const s=String(numStr||'').trim();const m=s.match(/^(.*?)\s*(고\d|중\d|초\d)\s*$/);return (m?m[1]:s).trim();}
+function gradeOf(numStr){const m=String(numStr||'').match(/(고\d|중\d|초\d)/);return m?m[1]:'';}
+function branchOf(r){const ex=(r[3+NUM_Q+1]||'').trim();if(ex)return ex;const sc=schoolOf(numResolved(r));for(const b in BRANCH_RULE){if(BRANCH_RULE[b].some(k=>sc.indexOf(k)>=0))return b;}return '개신점';}
+function rowPassesSBG(r){const num=numResolved(r);
+  if(selBranch!=='전체'&&branchOf(r)!==selBranch)return false;
+  if(selSchool!=='전체'&&schoolOf(num)!==selSchool)return false;
+  if(selGrade!=='전체'&&gradeOf(num)!==selGrade)return false;
+  return true;}
+function fillSel(id,cur,opts,prefix){const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="전체">'+prefix+': 전체</option>'+opts.map(o=>`<option value="${o}">${o}</option>`).join('');el.value=opts.indexOf(cur)>=0?cur:'전체';}
+function populateSBGOptions(allRows){
+  const br=new Set(),sc=new Set(),gr=new Set();
+  allRows.forEach(r=>{br.add(branchOf(r));const n=numResolved(r);const s=schoolOf(n);if(s&&/[가-힣]/.test(s))sc.add(s);const g=gradeOf(n);if(g)gr.add(g);});
+  const go=['고3','고2','고1','중3','중2','중1'];
+  fillSel('branchSel',selBranch,[...br].sort(),'지점');
+  fillSel('schoolSel',selSchool,[...sc].sort(),'학교');
+  fillSel('gradeSel',selGrade,[...gr].sort((a,b)=>go.indexOf(a)-go.indexOf(b)),'학년');
+  selBranch=document.getElementById('branchSel').value;selSchool=document.getElementById('schoolSel').value;selGrade=document.getElementById('gradeSel').value;
+}
+function applyFilters(){if(rawCSV){processCSV(rawCSV);if(typeof renderWeakness==='function')renderWeakness();if(typeof renderTrend==='function')renderTrend();}}
 function processCSV(raw){
-  const rows=parseCSV(raw).filter(r=>inCohort(r[0]));   // ★기수(학년도) 필터
-  rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(기수 필터 적용)
+  const allCohort=parseCSV(raw).filter(r=>inCohort(r[0]));   // ★기수(학년도) 필터
+  populateSBGOptions(allCohort);                             // 지점/학교/학년 드롭다운 채움(기수 기준)
+  const rows=allCohort.filter(r=>rowPassesSBG(r));           // ★지점·학교·학년 필터
+  rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(모든 필터 적용)
   NUM_BY_NAME={}; rows.forEach(r=>{const nm=(r[1]||'').trim(),nu=(r[2]||'').trim();if(nm&&nu)NUM_BY_NAME[nm]=nu;});  // 이름→학교·학년(최신값)
   Object.keys(SG_OVERLAY).forEach(nm=>{NUM_BY_NAME[nm]=SG_OVERLAY[nm];});  // 게시 CSV 오버레이 우선(gviz가 지운 학교·학년 복원)
   // 회차 필터: 회차열(답 45개 다음 열) 값이 선택 회차라벨을 포함하면 채점 대상
@@ -547,7 +575,7 @@ function processCSV(raw){
     const choices=sAnss.map(circledToInt);
     let total=0;const correct=[];
     for(let i=0;i<NUM_Q;i++){const ok=R.ans[i]>0&&choices[i]===R.ans[i];correct.push(ok);if(ok)total+=R.pts[i];}
-    return {ts,name,num,total,correct,choices};
+    return {ts,name,num,total,correct,choices,branch:branchOf(row)};
   });
   // 등급 — 수능 영어는 절대평가: 점수만으로 결정(응시 인원과 무관)
   students.forEach(st=>{st.grade=getGrade(st.total);if(NUM_BY_NAME[(st.name||'').trim()])st.num=NUM_BY_NAME[(st.name||'').trim()];});  // 번호칸=학교·학년(오버레이 보완)
@@ -639,11 +667,11 @@ function wrongList(st){const w=[];for(let i=0;i<NUM_Q;i++){if(!st.correct[i])w.p
 function renderStudents(){
   const tb=document.getElementById('stuBody');
   document.getElementById('stuDetail').innerHTML='';
-  if(!students.length){tb.innerHTML='<tr><td colspan=6 class="empty-msg">제출된 답안이 없습니다.</td></tr>';return;}
+  if(!students.length){tb.innerHTML='<tr><td colspan=7 class="empty-msg">제출된 답안이 없습니다.</td></tr>';return;}
   const arr=[...students].sort((a,b)=>b.total-a.total);
   tb.innerHTML=arr.map((s,idx)=>{const w=wrongList(s);
     return `<tr style="cursor:pointer" onclick="showStuDetail(${idx})" title="클릭하면 틀린 문항이 보입니다">
-      <td>${s.num}</td><td><b style="color:var(--blue);text-decoration:underline">${s.name}</b></td>
+      <td style="font-size:12px;color:var(--muted)">${s.branch||''}</td><td>${s.num}</td><td><b style="color:var(--blue);text-decoration:underline">${s.name}</b></td>
       <td><b>${s.total}점</b></td>
       <td><span class="grade-badge g${s.grade||9}">${s.grade||'?'}등급</span></td>
       <td><span class="chip ${w.length?'chip-red':'chip-green'}">${w.length?w.length+'개':'만점'}</span></td>
@@ -738,14 +766,14 @@ function renderRank(){
   const info=document.getElementById('rankInfo');
   if(info)info.textContent=n?(`응시 ${n}명 · 평균 ${avg}점 · 최고 ${mx}점 · ${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()}`):'';
   const tb=document.getElementById('rankBody');if(!tb)return;
-  if(!n){tb.innerHTML='<tr><td colspan="5" class="empty-msg">아직 제출된 답안이 없습니다.</td></tr>';return;}
+  if(!n){tb.innerHTML='<tr><td colspan="6" class="empty-msg">아직 제출된 답안이 없습니다.</td></tr>';return;}
   const sorted=[...students].sort((a,b)=>b.total-a.total);
   let rows='',rank=0,prev=null,shown=0;
   sorted.forEach(s=>{shown++;if(s.total!==prev){rank=shown;prev=s.total;}
     const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank+'위';
     const nmCell=`<span class="nm-real">${s.name}</span><span class="nm-mask">${maskName(s.name)}</span>`;  // 화면=실명 / 인쇄=마스킹
     const numCell=`${s.num||''}`;  // 학교·학년 (마스킹 없이 화면·인쇄 동일)
-    rows+=`<tr class="${rank<=3?'top':''}"><td class="rk">${medal}</td><td class="nm">${nmCell}</td><td>${numCell}</td><td class="sc">${s.total}</td><td><span class="grade-badge g${s.grade||9}">${s.grade||'?'}등급</span></td></tr>`;});
+    rows+=`<tr class="${rank<=3?'top':''}"><td class="rk">${medal}</td><td class="nm">${nmCell}</td><td style="font-size:13px;color:#555">${s.branch||''}</td><td>${numCell}</td><td class="sc">${s.total}</td><td><span class="grade-badge g${s.grade||9}">${s.grade||'?'}등급</span></td></tr>`;});
   tb.innerHTML=rows;
 }
 function renderWeakness(){
