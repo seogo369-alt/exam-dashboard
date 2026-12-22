@@ -537,7 +537,11 @@ function inCohort(ts){if(selCohort==='전체')return true;const c=COHORTS.find(x
 let selBranch='전체', selSchool='전체', selGrade='전체';
 const BRANCH_RULE={'금천점':['금천','주성','일신여','청석']};  // 학교명으로 자동 분류(지점 미기입 시); 나머지=개신점
 function numResolved(r){const nm=(r[1]||'').trim();return (SG_OVERLAY[nm]||r[2]||'').toString();}  // gviz가 지운 학교·학년은 게시CSV로 복원
-function schoolOf(numStr){const s=String(numStr||'').trim();const m=s.match(/^(.*?)\s*(고\d|중\d|초\d)\s*$/);return (m?m[1]:s).trim();}
+function canonSchool(s){s=String(s||'').trim();if(!s)return s;  // 학교명 표기 통일(산남고=산남고등학교, 세광=세광고 등)
+  s=s.replace(/여자고등학교$/,'여고').replace(/외국어고등학교$/,'외고').replace(/고등학교$/,'고').replace(/여자중학교$/,'여중').replace(/중학교$/,'중').replace(/초등학교$/,'초');
+  if(/[가-힣]/.test(s)&&!/(고|중|초|여고|여중|외고)$/.test(s))s=s+'고';  // 유형표기 없으면 고로 간주
+  return s;}
+function schoolOf(numStr){const s=String(numStr||'').trim();const m=s.match(/^(.*?)\s*(고\d|중\d|초\d)\s*$/);return canonSchool((m?m[1]:s).trim());}
 function gradeOf(numStr){const m=String(numStr||'').match(/(고\d|중\d|초\d)/);return m?m[1]:'';}
 function branchOf(r){const ex=(r[3+NUM_Q+1]||'').trim();if(ex)return ex;const sc=schoolOf(numResolved(r));for(const b in BRANCH_RULE){if(BRANCH_RULE[b].some(k=>sc.indexOf(k)>=0))return b;}return '개신점';}
 function rowPassesSBG(r){const num=numResolved(r);
@@ -571,6 +575,7 @@ function processCSV(raw){
   rawRows=rows;   // 누적 약점 탭에서 전 회차 사용(모든 필터 적용)
   NUM_BY_NAME={}; rows.forEach(r=>{const nm=(r[1]||'').trim(),nu=(r[2]||'').trim();if(nm&&nu)NUM_BY_NAME[nm]=nu;});  // 이름→학교·학년(최신값)
   Object.keys(SG_OVERLAY).forEach(nm=>{NUM_BY_NAME[nm]=SG_OVERLAY[nm];});  // 게시 CSV 오버레이 우선(gviz가 지운 학교·학년 복원)
+  Object.keys(NUM_BY_NAME).forEach(nm=>{const v=NUM_BY_NAME[nm];const sc=schoolOf(v),g=gradeOf(v);if(sc&&/[가-힣]/.test(sc))NUM_BY_NAME[nm]=(sc+(g?' '+g:'')).trim();});  // 표기 통일
   // 회차 필터: 회차열(답 45개 다음 열) 값이 선택 회차라벨을 포함하면 채점 대상
   const anyLabel=rows.some(r=>String(r[3+NUM_Q]||'').trim()!=='');
   const filtered=rows.filter(r=>{
@@ -586,7 +591,7 @@ function processCSV(raw){
     return {ts,name,num,total,correct,choices,branch:branchOf(row)};
   });
   // 등급 — 수능 영어는 절대평가: 점수만으로 결정(응시 인원과 무관)
-  students.forEach(st=>{st.grade=getGrade(st.total);if(NUM_BY_NAME[(st.name||'').trim()])st.num=NUM_BY_NAME[(st.name||'').trim()];});  // 번호칸=학교·학년(오버레이 보완)
+  students.forEach(st=>{st.grade=getGrade(st.total);const ov=NUM_BY_NAME[(st.name||'').trim()];if(ov)st.num=ov;const sc=schoolOf(st.num),g=gradeOf(st.num);if(sc&&/[가-힣]/.test(sc))st.num=(sc+(g?' '+g:'')).trim();});  // 번호칸=학교·학년(오버레이+표기통일)
   // 구형 라벨("1회"처럼 브랜드 없는 값) 경고 — D.Archive/D.FINE 구분이 불가능해 양쪽에 중복 집계됨
   const legacy=filtered.filter(r=>isLegacyLabel(r[3+NUM_Q])).length;
   const box=document.getElementById('legacyWarn');
